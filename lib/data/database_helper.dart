@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'package:path/path.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/cliente.dart';
 import '../models/produto.dart';
@@ -10,9 +11,17 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _database;
 
+  // Armazenamento em memória para execução Web
+  final List<Cliente> _webClientes = [];
+  final List<Produto> _webProdutos = [];
+  final List<Pedido> _webPedidos = [];
+  final List<Map<String, dynamic>> _webSyncQueue = [];
+  bool _webInitialized = false;
+
   DatabaseHelper._init();
 
-  Future<Database> get database async {
+  Future<Database?> get database async {
+    if (kIsWeb) return null;
     if (_database != null) return _database!;
     _database = await _initDB('cacttus_mobile.db');
     return _database!;
@@ -20,7 +29,7 @@ class DatabaseHelper {
 
   Future<Database> _initDB(String filePath) async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, filePath);
+    final path = p.join(dbPath, filePath);
 
     return await openDatabase(
       path,
@@ -101,9 +110,8 @@ class DatabaseHelper {
     await _seedInitialData(db);
   }
 
-  Future<void> _seedInitialData(Database db) async {
-    // Clientes iniciais para teste offline imediato
-    final clientes = [
+  List<Cliente> _getInitialClientes() {
+    return [
       Cliente(
         id: 1,
         nome: 'Supermercado Central',
@@ -135,7 +143,7 @@ class DatabaseHelper {
         email: 'mercearia@silva.com',
         cidade: 'Curitiba - PR',
         limiteCredito: 5000.0,
-        saldoUtilizado: 4900.0, // Próximo ao limite
+        saldoUtilizado: 4900.0,
       ),
       Cliente(
         id: 4,
@@ -149,13 +157,10 @@ class DatabaseHelper {
         saldoUtilizado: 0.0,
       ),
     ];
+  }
 
-    for (var c in clientes) {
-      await db.insert('clientes', c.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
-    }
-
-    // Produtos de catálogo com estoque e preços
-    final produtos = [
+  List<Produto> _getInitialProdutos() {
+    return [
       Produto(
         id: 101,
         codigoBarras: '7891000100103',
@@ -220,17 +225,44 @@ class DatabaseHelper {
         categoria: 'Limpeza',
       ),
     ];
+  }
 
-    for (var p in produtos) {
+  Future<void> _seedInitialData(Database db) async {
+    for (var c in _getInitialClientes()) {
+      await db.insert('clientes', c.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    for (var p in _getInitialProdutos()) {
       await db.insert('produtos', p.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
+
+  void _ensureWebInitialized() {
+    if (!_webInitialized) {
+      _webClientes.addAll(_getInitialClientes());
+      _webProdutos.addAll(_getInitialProdutos());
+      _webInitialized = true;
     }
   }
 
   // Clientes
   Future<List<Cliente>> getClientes({String? query}) async {
+    if (kIsWeb) {
+      _ensureWebInitialized();
+      if (query != null && query.trim().isNotEmpty) {
+        final q = query.toLowerCase();
+        return _webClientes.where((c) =>
+          c.nome.toLowerCase().contains(q) ||
+          c.razaoSocial.toLowerCase().contains(q) ||
+          c.cnpjCpf.contains(q) ||
+          c.cidade.toLowerCase().contains(q)
+        ).toList();
+      }
+      return List.from(_webClientes);
+    }
+
     final db = await database;
     if (query != null && query.trim().isNotEmpty) {
-      final res = await db.query(
+      final res = await db!.query(
         'clientes',
         where: 'nome LIKE ? OR razao_social LIKE ? OR cnpj_cpf LIKE ? OR cidade LIKE ?',
         whereArgs: ['%$query%', '%$query%', '%$query%', '%$query%'],
@@ -238,12 +270,25 @@ class DatabaseHelper {
       );
       return res.map((m) => Cliente.fromMap(m)).toList();
     }
-    final res = await db.query('clientes', orderBy: 'nome ASC');
+    final res = await db!.query('clientes', orderBy: 'nome ASC');
     return res.map((m) => Cliente.fromMap(m)).toList();
   }
 
   // Produtos
   Future<List<Produto>> getProdutos({String? query, String? categoria}) async {
+    if (kIsWeb) {
+      _ensureWebInitialized();
+      var list = List<Produto>.from(_webProdutos);
+      if (query != null && query.trim().isNotEmpty) {
+        final q = query.toLowerCase();
+        list = list.where((p) => p.descricao.toLowerCase().contains(q) || p.codigoBarras.contains(q)).toList();
+      }
+      if (categoria != null && categoria != 'Todos') {
+        list = list.where((p) => p.categoria == categoria).toList();
+      }
+      return list;
+    }
+
     final db = await database;
     String? whereClause;
     List<dynamic> whereArgs = [];
@@ -262,7 +307,7 @@ class DatabaseHelper {
       whereArgs.add(categoria);
     }
 
-    final res = await db.query(
+    final res = await db!.query(
       'produtos',
       where: whereClause,
       whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
@@ -271,15 +316,59 @@ class DatabaseHelper {
     return res.map((m) => Produto.fromMap(m)).toList();
   }
 
-  // Salvar Pedido e Enfileirar para Sincronização
+  // Salvar Pedido
   Future<void> salvarPedido(Pedido pedido) async {
+    if (kIsWeb) {
+      _ensureWebInitialized();
+      _webPedidos.insert(0, pedido);
+
+      // Baixa no estoque web
+      for (var item in pedido.itens) {
+        final idx = _webProdutos.indexWhere((p) => p.id == item.produtoId);
+        if (idx >= 0) {
+          final prod = _webProdutos[idx];
+          final novoEstoque = (prod.estoque - item.quantidade).clamp(0.0, 999999.0);
+          _webProdutos[idx] = Produto(
+            id: prod.id,
+            codigoBarras: prod.codigoBarras,
+            descricao: prod.descricao,
+            precoVenda: prod.precoVenda,
+            estoque: novoEstoque,
+            unidadeMedida: prod.unidadeMedida,
+            categoria: prod.categoria,
+          );
+        }
+      }
+
+      // Inclusão na fila sync
+      final payload = {
+        'guid': pedido.guid,
+        'clienteId': pedido.clienteId,
+        'clienteNome': pedido.clienteNome,
+        'dataPedido': pedido.dataPedido.toIso8601String(),
+        'condicaoPagamento': pedido.condicaoPagamento,
+        'totalLiquido': pedido.totalLiquido,
+        'observacoes': pedido.observacoes,
+        'itens': pedido.itens.map((i) => i.toMap()).toList(),
+      };
+
+      _webSyncQueue.add({
+        'guid': pedido.guid,
+        'tipo': 'PedidoVenda',
+        'payload_json': jsonEncode(payload),
+        'status': 'Pendente',
+        'tentativas': 0,
+        'data_criacao': DateTime.now().toIso8601String(),
+      });
+      return;
+    }
+
     final db = await database;
-    await db.transaction((txn) async {
+    await db!.transaction((txn) async {
       await txn.insert('pedidos', pedido.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
 
       for (var item in pedido.itens) {
         await txn.insert('itens_pedido', item.toMap());
-        // Baixa imediata de estoque no cache local
         await txn.rawUpdate('''
           UPDATE produtos 
           SET estoque = MAX(0, estoque - ?) 
@@ -287,7 +376,6 @@ class DatabaseHelper {
         ''', [item.quantidade, item.produtoId]);
       }
 
-      // Adiciona na fila de sincronização (sync_queue)
       final payload = {
         'guid': pedido.guid,
         'clienteId': pedido.clienteId,
@@ -310,10 +398,15 @@ class DatabaseHelper {
     });
   }
 
-  // Buscar Histórico de Pedidos
+  // Buscar Histórico
   Future<List<Pedido>> getPedidos() async {
+    if (kIsWeb) {
+      _ensureWebInitialized();
+      return List.from(_webPedidos);
+    }
+
     final db = await database;
-    final res = await db.query('pedidos', orderBy: 'data_pedido DESC');
+    final res = await db!.query('pedidos', orderBy: 'data_pedido DESC');
     List<Pedido> pedidos = [];
     for (var m in res) {
       final guid = m['guid'].toString();
@@ -326,8 +419,12 @@ class DatabaseHelper {
 
   // Fila de Sincronização
   Future<List<Map<String, dynamic>>> getSyncQueuePendentes() async {
+    if (kIsWeb) {
+      return _webSyncQueue.where((s) => s['status'] == 'Pendente').toList();
+    }
+
     final db = await database;
-    return await db.query(
+    return await db!.query(
       'sync_queue',
       where: 'status = ?',
       whereArgs: ['Pendente'],
@@ -336,8 +433,35 @@ class DatabaseHelper {
   }
 
   Future<void> marcarPedidoSincronizado(String guid) async {
+    if (kIsWeb) {
+      final idxPedido = _webPedidos.indexWhere((p) => p.guid == guid);
+      if (idxPedido >= 0) {
+        final p = _webPedidos[idxPedido];
+        _webPedidos[idxPedido] = Pedido(
+          id: p.id,
+          guid: p.guid,
+          clienteId: p.clienteId,
+          clienteNome: p.clienteNome,
+          dataPedido: p.dataPedido,
+          status: 'Sincronizado',
+          condicaoPagamento: p.condicaoPagamento,
+          totalBruto: p.totalBruto,
+          totalDesconto: p.totalDesconto,
+          totalLiquido: p.totalLiquido,
+          observacoes: p.observacoes,
+          sincronizado: 1,
+          itens: p.itens,
+        );
+      }
+      final idxQueue = _webSyncQueue.indexWhere((q) => q['guid'] == guid);
+      if (idxQueue >= 0) {
+        _webSyncQueue[idxQueue]['status'] = 'Sincronizado';
+      }
+      return;
+    }
+
     final db = await database;
-    await db.update(
+    await db!.update(
       'pedidos',
       {'sincronizado': 1, 'status': 'Sincronizado'},
       where: 'guid = ?',
@@ -352,8 +476,12 @@ class DatabaseHelper {
   }
 
   Future<int> getQtdPedidosPendentes() async {
+    if (kIsWeb) {
+      return _webSyncQueue.where((s) => s['status'] == 'Pendente').length;
+    }
+
     final db = await database;
-    final res = await db.rawQuery("SELECT COUNT(*) as qtd FROM sync_queue WHERE status = 'Pendente'");
+    final res = await db!.rawQuery("SELECT COUNT(*) as qtd FROM sync_queue WHERE status = 'Pendente'");
     return Sqflite.firstIntValue(res) ?? 0;
   }
 }
