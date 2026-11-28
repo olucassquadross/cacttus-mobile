@@ -66,35 +66,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Logo Cacttus
+                  // Logo Oficial Cacttus Brasil
                   Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primary,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primary.withValues(alpha: 0.3),
-                            blurRadius: 16,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Text(
-                          '🌵',
-                          style: TextStyle(fontSize: 36),
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Image.asset(
+                        'assets/images/cacttus-logo.png',
+                        height: 75,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
                   // Títulos
                   const Text(
-                    'Cacttus Força de Vendas',
+                    'Força de Vendas',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 22,
@@ -103,9 +90,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   const Text(
-                    'Aplicativo Offline-First para Vendedores Externos',
+                    'Gestão Offline & Emissão de Pedidos ERP',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -185,7 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       _passwordController.text = 'alvorada123';
                       _fazerLogin();
                     },
-                    icon: const Icon(Icons.flash_on_rounded, size: 18, color: AppTheme.primary),
+                    icon: const Icon(Icons.flash_on_rounded, size: 18, color: AppTheme.accentDark),
                     label: const Text(
                       'Acessar Demonstração (Alvorada)',
                       style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700, fontSize: 13),
@@ -202,18 +189,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.background,
+                      color: const Color(0xFFEFF8FF),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.border),
+                      border: Border.all(color: const Color(0xFFDAF0FF)),
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.wifi_off_rounded, size: 20, color: AppTheme.accent),
+                        Icon(Icons.wifi_off_rounded, size: 20, color: AppTheme.primary),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Modo Offline Habilitado: Seus pedidos são salvos no SQLite do aparelho e sincronizados ao retornar a internet.',
-                            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary, height: 1.3),
+                            style: TextStyle(fontSize: 11, color: AppTheme.primaryDark, height: 1.3),
                           ),
                         ),
                       ],

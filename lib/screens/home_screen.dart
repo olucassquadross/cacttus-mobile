@@ -64,27 +64,30 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppTheme.primary,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text('🌵', style: TextStyle(fontSize: 16)),
+            Image.asset(
+              'assets/images/cacttus-logo.png',
+              height: 28,
+              fit: BoxFit.contain,
             ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  auth.vendedor?.nome ?? 'Vendedor Cacttus',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'Instância: ${auth.vendedor?.tenantSlug ?? "alvorada"}',
-                  style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary, fontWeight: FontWeight.normal),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Container(width: 1, height: 22, color: AppTheme.border),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    auth.vendedor?.nome ?? 'Vendedor Cacttus',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    'Instância: ${auth.vendedor?.tenantSlug ?? "alvorada"}',
+                    style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.normal),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -116,17 +119,17 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: sync.qtdPendentes > 0 ? const Color(0xFFFEF3C7) : const Color(0xFFECFDF5),
+                  color: sync.qtdPendentes > 0 ? const Color(0xFFFEF9C3) : const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: sync.qtdPendentes > 0 ? const Color(0xFFFDE68A) : const Color(0xFFA7F3D0),
+                    color: sync.qtdPendentes > 0 ? const Color(0xFFFDE047) : const Color(0xFFBBF7D0),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       sync.qtdPendentes > 0 ? Icons.cloud_upload_outlined : Icons.cloud_done_rounded,
-                      color: sync.qtdPendentes > 0 ? AppTheme.accent : AppTheme.primary,
+                      color: sync.qtdPendentes > 0 ? AppTheme.accentDark : AppTheme.cacttusGreen,
                       size: 24,
                     ),
                     const SizedBox(width: 12),
@@ -141,14 +144,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
-                              color: sync.qtdPendentes > 0 ? const Color(0xFF92400E) : const Color(0xFF065F46),
+                              color: sync.qtdPendentes > 0 ? const Color(0xFF854D0E) : const Color(0xFF14532D),
                             ),
                           ),
                           Text(
                             sync.isOnline ? 'Conexão com servidor ERP ativa' : 'Operando em modo Offline',
                             style: TextStyle(
                               fontSize: 11,
-                              color: sync.qtdPendentes > 0 ? const Color(0xFFB45309) : const Color(0xFF047857),
+                              color: sync.qtdPendentes > 0 ? const Color(0xFFA16207) : const Color(0xFF166534),
                             ),
                           ),
                         ],
@@ -158,7 +161,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ElevatedButton(
                         onPressed: sync.isSyncing ? null : _executarSincronizacao,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.accent,
+                          backgroundColor: AppTheme.accentDark,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -169,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 height: 14,
                                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                               )
-                            : const Text('Enviar', style: TextStyle(fontSize: 12)),
+                            : const Text('Enviar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                   ],
                 ),
@@ -181,14 +185,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF064E3B), Color(0xFF059669)],
+                    colors: [Color(0xFF003A64), Color(0xFF0072BC)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primary.withValues(alpha: 0.25),
+                      color: AppTheme.primary.withValues(alpha: 0.3),
                       blurRadius: 14,
                       offset: const Offset(0, 6),
                     ),
@@ -277,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Clientes',
                     subtitle: 'Limites e cobrança',
                     icon: Icons.people_alt_rounded,
-                    color: const Color(0xFF0284C7), // Sky 600
+                    color: AppTheme.primaryLight,
                     onTap: () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientesScreen()));
                     },
@@ -287,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Catálogo',
                     subtitle: 'Preços & Estoque',
                     icon: Icons.inventory_2_rounded,
-                    color: const Color(0xFF7C3AED), // Violet 600
+                    color: AppTheme.cacttusGreen,
                     onTap: () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogoScreen()));
                     },
@@ -297,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Histórico',
                     subtitle: 'Pedidos emitidos',
                     icon: Icons.history_rounded,
-                    color: const Color(0xFFD97706), // Amber 600
+                    color: AppTheme.accentDark,
                     onTap: () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const PedidosScreen()));
                     },

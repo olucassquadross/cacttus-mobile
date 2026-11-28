@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/vendedor.dart';
 
 class AuthService {
-  static const String baseUrl = 'http://187.41.102.218:5050';
+  static const String baseUrl = 'http://189.24.25.39';
 
   Future<Vendedor?> login({
     required String tenantSlug,

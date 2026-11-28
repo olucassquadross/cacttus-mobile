@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import '../data/database_helper.dart';
 
 class SyncService {
-  static const String baseUrl = 'http://187.41.102.218:5050';
+  static const String baseUrl = 'http://189.24.25.39';
 
   Future<bool> verificarConexao() async {
     try {

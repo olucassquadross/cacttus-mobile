@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color primary = Color(0xFF059669); // Emerald 600
-  static const Color primaryLight = Color(0xFF10B981); // Emerald 500
-  static const Color primaryDark = Color(0xFF064E3B); // Emerald 900
-  static const Color accent = Color(0xFFD97706); // Amber 600
-  static const Color background = Color(0xFFF8FAFC); // Slate 50
+  // Identidade Visual Oficial Cacttus Brasil (Cacttus Blue, Yellow & Green)
+  static const Color primary = Color(0xFF0072BC); // Cacttus Blue Oficial (#0072bc)
+  static const Color primaryLight = Color(0xFF258CFB); // Cacttus Blue Claro (#258cfb)
+  static const Color primaryDark = Color(0xFF004C82); // Cacttus Blue Escuro (#004c82)
+  static const Color accent = Color(0xFFFFC20E); // Cacttus Yellow / Ouro Oficial (#ffc20e)
+  static const Color accentDark = Color(0xFFE5AB05); // Cacttus Yellow Escuro (#e5ab05)
+  static const Color cacttusGreen = Color(0xFF139453); // Cacttus Green Oficial (#139453)
+  static const Color cacttusGreenLight = Color(0xFF1CB767);
+  static const Color background = Color(0xFFF8FAFC); // Fundo Slate 50
   static const Color surface = Colors.white;
   static const Color textPrimary = Color(0xFF0F172A); // Slate 900
   static const Color textSecondary = Color(0xFF64748B); // Slate 500
@@ -18,6 +22,7 @@ class AppTheme {
         seedColor: primary,
         primary: primary,
         secondary: accent,
+        tertiary: cacttusGreen,
         surface: surface,
       ),
       scaffoldBackgroundColor: background,
